@@ -6,14 +6,14 @@ from torch.utils.data import DataLoader
 from torchvision import models
 from real_dataset import RealImageDataset
 
-
 def sync_device(device):
     """Wait until the device has finished its work, so the timing is honest."""
     if device.type == "mps":
         torch.mps.synchronize()
     elif device.type == "cuda":
         torch.cuda.synchronize()
-
+    elif device.type == "xpu":
+        torch.xpu.synchronize()
 
 def parse_args():
     p = argparse.ArgumentParser(description="Profile the CIFAR-10 training pipeline")
@@ -60,6 +60,8 @@ def main():
         device = torch.device("cuda")
     elif torch.backends.mps.is_available():
         device = torch.device("mps")
+    elif torch.xpu.is_available():
+        device = torch.device("xpu")
     else:
         device = torch.device("cpu")
 
