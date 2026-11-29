@@ -1,0 +1,45 @@
+===== TRANSFER DIAGNOSTICS SUMMARY =====
+Run ID: 20261129_051040
+Experiment started: 2026-11-29T05:10:40.798418+05:30
+Experiment finished: 2026-11-29T05:10:50.539572+05:30
+Data preparation window: 2026-11-29T05:10:40.798433+05:30 -> 2026-11-29T05:10:41.362185+05:30
+MPS placement window: 2026-11-29T05:10:41.362200+05:30 -> 2026-11-29T05:10:41.604929+05:30
+Model-only training window: 2026-11-29T05:10:41.604992+05:30 -> 2026-11-29T05:10:50.539441+05:30
+Dataset: data/processed/cifar10/train (50000 images)
+Device: mps
+PyTorch: 2.15.0
+Workers: 0
+Batch size: 32
+Warm-up steps per experiment: 3
+Measured steps/repeats: 20
+
+EXPERIMENT A — CPU DATA PREPARATION / DATALOADER RETRIEVAL
+Iterator startup: 0.003903 sec
+Measured batches: 20
+Mean batch retrieval: 0.022475 sec
+Median batch retrieval: 0.022015 sec
+P95 batch retrieval: 0.024381 sec
+Mean retrieval throughput: 1423.78 images/sec
+
+EXPERIMENT B — CPU TENSOR TO DEVICE PLACEMENT
+Mean synchronised placement latency: 0.001831 sec/batch
+Median synchronised placement latency: 0.001764 sec/batch
+P95 synchronised placement latency: 0.002216 sec/batch
+Image tensor shape: [32, 3, 224, 224]
+Image tensor size: 18.38 MiB
+Note: completed placement/copy latency including MPS synchronisation; not PCIe bandwidth.
+
+EXPERIMENT C — MODEL-ONLY TRAINING (BATCH ALREADY ON DEVICE)
+Measured training steps: 20
+Images processed: 640
+Aggregate wall time: 7.124639 sec
+Mean step wall time: 0.356232 sec
+Throughput: 89.83 images/sec
+Last batch loss: 1.982904
+
+INTERPRETATION NOTES
+- These are three isolated diagnostics; do not add their times to reconstruct full epoch time.
+- With workers=0, data retrieval includes file open/decode, transforms, and collation.
+- Apple Silicon uses unified memory: MPS placement is not a PCIe transfer measurement.
+- Model-only timing excludes DataLoader and batch placement from its measured loop.
+- Match powermetrics timestamps to this run for system-level GPU activity.

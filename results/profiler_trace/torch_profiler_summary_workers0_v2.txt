@@ -1,0 +1,92 @@
+===== PYTORCH PROFILER SUMMARY =====
+Device: mps
+Profiled batches: 20
+Images profiled: 640
+Average loss: 2.324482
+Data wait during profiled batches: 0.7578 sec
+Profile wall time: 7.2434 sec
+
+Named regions (CPU profiler time; not MPS kernel duration):
+{
+  "01_data_loading_and_preprocessing": {
+    "calls": 20,
+    "self_cpu_time_us": 7100.42699999988,
+    "total_cpu_time_us": 757034.4019999993
+  },
+  "02_device_transfer": {
+    "calls": 20,
+    "self_cpu_time_us": 2907.2939999984956,
+    "total_cpu_time_us": 5630019.798000001
+  },
+  "03_forward": {
+    "calls": 20,
+    "self_cpu_time_us": 33832.65499998865,
+    "total_cpu_time_us": 272996.35800000216
+  },
+  "04_loss": {
+    "calls": 20,
+    "self_cpu_time_us": 1098.3739999977552,
+    "total_cpu_time_us": 3974.9219999987254
+  },
+  "05_backward": {
+    "calls": 20,
+    "self_cpu_time_us": 222237.53299999784,
+    "total_cpu_time_us": 222622.44999999847
+  },
+  "06_optimizer_step": {
+    "calls": 20,
+    "self_cpu_time_us": 566.92100000137,
+    "total_cpu_time_us": 10103.266000000804
+  }
+}
+
+Top CPU operators (sorted by self CPU time):
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg       CPU Mem  Self CPU Mem    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                            aten::copy_        80.21%        5.693s        80.21%        5.694s       1.736ms           0 B           0 B          3280  
+enumerate(DataLoader)#_SingleProcessDataLoaderIter._...         7.75%     550.367ms        10.57%     749.934ms      37.497ms     367.50 MB      -1.17 GB            20  
+                                            05_backward         3.13%     222.238ms         3.14%     222.622ms      11.131ms           0 B           0 B            20  
+                                aten::native_batch_norm         2.09%     148.036ms         2.13%     151.372ms     378.430us           0 B           0 B           400  
+                       aten::native_batch_norm_backward         1.08%      76.875ms         1.12%      79.233ms     198.082us           0 B           0 B           400  
+                         aten::mps_convolution_backward         0.82%      58.261ms         0.85%      60.358ms     150.896us           0 B           0 B           400  
+                                 aten::_mps_convolution         0.72%      51.001ms         0.75%      52.945ms     132.362us           0 B           0 B           400  
+                                              aten::cat         0.54%      38.548ms         0.54%      38.675ms       1.934ms     367.50 MB     367.50 MB            20  
+                                             03_forward         0.48%      33.833ms         3.85%     272.996ms      13.650ms           0 B           0 B            20  
+                                              aten::div         0.42%      29.799ms         0.46%      32.729ms      48.131us     367.50 MB     367.50 MB           680  
+                               aten::threshold_backward         0.31%      22.146ms         0.31%      22.146ms      65.136us           0 B           0 B           340  
+                                             aten::add_         0.23%      16.339ms         0.23%      16.339ms       8.336us           0 B           0 B          1960  
+                                             aten::sub_         0.23%      16.076ms         0.23%      16.076ms      25.118us           0 B           0 B           640  
+                                             aten::div_         0.22%      15.357ms         0.22%      15.357ms      23.995us           0 B           0 B           640  
+                                            aten::empty         0.18%      12.880ms         0.18%      12.880ms       2.140us      91.89 MB      91.89 MB          6020  
+                      01_data_loading_and_preprocessing         0.10%       7.100ms        10.67%     757.034ms      37.852ms      18.38 MB    -349.13 MB            20  
+                                Optimizer.step#SGD.step         0.08%       5.533ms         0.13%       9.536ms     476.817us           0 B           0 B            20  
+                                         aten::_to_copy         0.07%       5.229ms        79.63%        5.652s       2.884ms     367.50 MB           0 B          1960  
+                                      aten::convolution         0.06%       4.356ms         0.84%      59.782ms     149.455us           0 B           0 B           400  
+autograd::engine::evaluate_function: NativeBatchNorm...         0.06%       4.030ms         1.20%      84.968ms     212.420us           0 B           0 B           400  
+                                           aten::linear         0.05%       3.843ms         0.05%       3.902ms     195.079us           0 B           0 B            20  
+                                    aten::empty_strided         0.05%       3.835ms         0.05%       3.835ms       1.464us     735.00 MB     735.00 MB          2620  
+                                            aten::clone         0.05%       3.761ms         0.79%      55.890ms      43.664us     459.38 MB           0 B          1280  
+                                       aten::clamp_min_         0.05%       3.638ms         0.05%       3.638ms      10.700us           0 B           0 B           340  
+                                               aten::mm         0.05%       3.423ms         0.05%       3.423ms      85.581us           0 B           0 B            40  
+                                             aten::view         0.05%       3.396ms         0.05%       3.396ms       1.633us           0 B           0 B          2080  
+                                               aten::eq         0.05%       3.281ms         0.09%       6.210ms       9.702us       1.88 KB        -640 B           640  
+autograd::engine::evaluate_function: ConvolutionBack...         0.04%       3.075ms         0.98%      69.340ms     173.350us           0 B           0 B           400  
+                                              aten::any         0.04%       2.971ms         0.05%       3.499ms       5.468us         640 B         640 B           640  
+                                     02_device_transfer         0.04%       2.907ms        79.32%        5.630s     281.501ms           0 B           0 B            20  
+autograd::engine::evaluate_function: torch::autograd...         0.04%       2.722ms         0.10%       7.044ms       5.681us           0 B           0 B          1240  
+                      Optimizer.zero_grad#SGD.zero_grad         0.04%       2.682ms         0.04%       2.682ms     134.083us           0 B           0 B            20  
+                                            aten::relu_         0.04%       2.529ms         0.09%       6.167ms      18.138us           0 B           0 B           340  
+                                     aten::_convolution         0.03%       2.481ms         0.78%      55.426ms     138.565us           0 B           0 B           400  
+                       aten::_log_softmax_backward_data         0.03%       2.406ms         0.03%       2.406ms     120.321us           0 B           0 B            20  
+                           aten::_batch_norm_impl_index         0.03%       2.391ms         2.17%     154.216ms     385.541us           0 B           0 B           400  
+                             aten::convolution_backward         0.03%       2.341ms         0.88%      62.700ms     156.750us           0 B           0 B           400  
+                        torch::autograd::AccumulateGrad         0.03%       2.238ms         0.06%       4.323ms       3.486us           0 B           0 B          1240  
+                                               aten::to         0.03%       2.224ms        79.66%        5.654s       1.713ms     367.50 MB           0 B          3300  
+                              aten::max_pool2d_backward         0.03%       2.122ms         0.03%       2.166ms     108.321us           0 B           0 B            20  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 7.098s
+
+
+Synchronization note: loss values were kept on-device during the measured loop and converted to a Python scalar once after profiling to avoid per-batch MPS syncs.
+Interpretation note: this trace collects CPU activity. It can identify CPU-side operator overhead and the data-loading/preprocessing call path, but it does not provide per-kernel MPS GPU timings. GPU active residency/power must be measured separately with powermetrics.
