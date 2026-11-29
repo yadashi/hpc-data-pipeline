@@ -1,0 +1,52 @@
+{
+  "dataset": "data/processed/cifar10/train",
+  "dataset_images": 50000,
+  "device": "mps",
+  "pytorch_version": "2.15.0",
+  "workers": 0,
+  "batch_size": 32,
+  "warmup_batches_not_profiled": 3,
+  "profiled_batches": 20,
+  "images_profiled": 640,
+  "average_loss_profiled_batches": 2.3244817733764647,
+  "iterator_startup_sec_before_warmup": 0.001850042026489973,
+  "data_wait_sec_profiled_batches": 0.9799625009181909,
+  "profile_wall_time_sec": 8.482187292014714,
+  "profiler_activity": "CPU",
+  "mps_gpu_kernel_timing_included": false,
+  "operator_rows_written": 315,
+  "named_region_summary": {
+    "01_data_loading_and_preprocessing": {
+      "calls": 20,
+      "self_cpu_time_us": 7712.413000001485,
+      "total_cpu_time_us": 978349.865
+    },
+    "02_device_transfer": {
+      "calls": 20,
+      "self_cpu_time_us": 805.7070000019157,
+      "total_cpu_time_us": 51532.28999999995
+    },
+    "03_forward": {
+      "calls": 20,
+      "self_cpu_time_us": 15655.943999998286,
+      "total_cpu_time_us": 142780.24399999843
+    },
+    "04_loss": {
+      "calls": 20,
+      "self_cpu_time_us": 822.3779999982216,
+      "total_cpu_time_us": 2472.3749999993597
+    },
+    "05_backward": {
+      "calls": 20,
+      "self_cpu_time_us": 151403.7399999985,
+      "total_cpu_time_us": 151645.15599999944
+    },
+    "06_optimizer_step": {
+      "calls": 20,
+      "self_cpu_time_us": 504.0830000047863,
+      "total_cpu_time_us": 7183.039000003046
+    }
+  },
+  "trace_file": "results/profiler_trace/torch_profile_workers0.json",
+  "operator_csv": "results/profiler_trace/torch_profiler_ops_workers0.csv"
+}

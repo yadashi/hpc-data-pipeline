@@ -1,0 +1,4 @@
+run_id,epoch,dataset_images,images_processed,full_epoch,batch_size,workers,device,seed,epoch_wall_time_sec,iterator_startup_sec,data_wait_sec,compute_sec,other_overhead_sec,throughput_images_sec,average_training_loss,system_cpu_avg_percent,process_cpu_avg_percent,process_rss_avg_mb,process_rss_peak_mb,system_ram_used_avg_percent,system_ram_available_min_mb,resource_samples
+2026-11-29T02:38:21+05:30,1,50000,64,False,32,0,mps,42,0.8905,0.0053,0.1606,0.7238,0.006,71.873,2.29512,0.0,52.15,312.28,351.2,86.65,1050.31,2
+2026-11-29T03:35:47+05:30,1,50000,50000,True,32,0,mps,42,643.8452,0.0045,74.6894,568.7147,0.4411,77.6584,1.946413,24.87,19.85,157.82,319.88,86.51,837.61,642
+2026-11-29T03:53:47+05:30,1,50000,50000,True,32,0,mps,42,655.1661,0.0016,85.5892,569.1383,0.4386,76.3165,1.946413,25.68,20.71,154.1,318.47,87.09,872.61,653

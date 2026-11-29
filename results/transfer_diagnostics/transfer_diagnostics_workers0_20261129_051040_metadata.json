@@ -1,0 +1,80 @@
+{
+  "run_id": "20261129_051040",
+  "experiment_started_at": "2026-11-29T05:10:40.798418+05:30",
+  "experiment_finished_at": "2026-11-29T05:10:50.539572+05:30",
+  "stage_time_windows": {
+    "cpu_data_preparation": {
+      "start": "2026-11-29T05:10:40.798433+05:30",
+      "end": "2026-11-29T05:10:41.362185+05:30"
+    },
+    "cpu_to_device_placement": {
+      "start": "2026-11-29T05:10:41.362200+05:30",
+      "end": "2026-11-29T05:10:41.604929+05:30"
+    },
+    "model_only_training": {
+      "start": "2026-11-29T05:10:41.604992+05:30",
+      "end": "2026-11-29T05:10:50.539441+05:30"
+    }
+  },
+  "dataset": "data/processed/cifar10/train",
+  "dataset_images": 50000,
+  "device": "mps",
+  "pytorch_version": "2.15.0",
+  "python_version": "3.12.16",
+  "workers": 0,
+  "batch_size": 32,
+  "warmup_steps": 3,
+  "measured_steps": 20,
+  "experiment_a_cpu_data_preparation": {
+    "count": 20,
+    "total_sec": 0.44950899909599684,
+    "mean_sec": 0.02247544995479984,
+    "median_sec": 0.022015125010511838,
+    "p95_sec": 0.02438141600578092,
+    "min_sec": 0.02148600001237355,
+    "max_sec": 0.025930500007234514,
+    "iterator_startup_sec": 0.0039027919992804527,
+    "images_measured": 640,
+    "batch_size": 32,
+    "workers": 0,
+    "mean_images_per_sec": 1423.7757225930911,
+    "measurement_description": "DataLoader next(iterator) wall time; for workers=0 includes file open/decode, transforms, and collation."
+  },
+  "experiment_b_cpu_to_device_placement": {
+    "count": 20,
+    "total_sec": 0.03662599786184728,
+    "mean_sec": 0.0018312998930923642,
+    "median_sec": 0.0017641875019762665,
+    "p95_sec": 0.0022158749925438315,
+    "min_sec": 0.0015807909949216992,
+    "max_sec": 0.002360958984354511,
+    "applicable": true,
+    "images_per_batch": 32,
+    "image_tensor_shape": [
+      32,
+      3,
+      224,
+      224
+    ],
+    "image_tensor_bytes": 19267584,
+    "labels_tensor_bytes": 256,
+    "mean_batches_per_sec": 546.0602077092808,
+    "measurement_description": "Wall-clock time for CPU batch .to(mps) plus MPS synchronisation. This is completed placement/copy latency, not PCIe bandwidth; Apple Silicon uses unified memory."
+  },
+  "experiment_c_model_only_training": {
+    "steps": 20,
+    "images_processed": 640,
+    "total_wall_time_sec": 7.124639374989783,
+    "mean_step_wall_time_sec": 0.35623196874948915,
+    "throughput_images_per_sec": 89.82910801726267,
+    "last_batch_loss": 1.9829037189483643,
+    "measurement_description": "Aggregate training-loop wall time with one device synchronisation before and after the measured loop. Input batch is already resident on the selected device. This is not a full-epoch result."
+  },
+  "interpretation_notes": [
+    "The three experiments are isolated diagnostics; their times must not be added to reconstruct full epoch time.",
+    "With workers=0, DataLoader retrieval includes image open/decode, transforms, and collation in the main process.",
+    "MPS placement latency includes a synchronisation after each repeat and is not PCIe bandwidth.",
+    "The model-only benchmark reuses one batch already resident on the device and synchronises only around the aggregate measured loop.",
+    "GPU powermetrics output is system-level and must be analysed over timestamps matching this diagnostic run."
+  ]
+}
