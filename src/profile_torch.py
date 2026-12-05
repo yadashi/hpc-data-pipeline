@@ -74,6 +74,8 @@ def choose_device() -> torch.device:
         return torch.device("cuda")
     if torch.backends.mps.is_available():
         return torch.device("mps")
+    if torch.xpu.is_available():
+        return torch.device("xpu")
     return torch.device("cpu")
 
 
@@ -83,6 +85,8 @@ def sync_device(device: torch.device) -> None:
         torch.mps.synchronize()
     elif device.type == "cuda":
         torch.cuda.synchronize()
+    elif device.type == "xpu":
+        torch.xpu.synchronize()
 
 
 def train_one_batch(
