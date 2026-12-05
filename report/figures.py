@@ -13,16 +13,26 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 PURPLE, GRAY, INK, INK_2, GRID = "#6a4ce2", "#9c9c9c", "#191919", "#666666", "#e6e6e6"
 NAVY = "#14213d"
+PINK, CHARCOAL = "#d6336c", "#3b3f45"
 TINT = {"blue": "#e3eefb", "orange": "#fde8dc", "aqua": "#d9f4ee", "yellow": "#fdf1d3",
         "gray": "#f1f1f1", "purple": "#ebe6fb"}
-MACHINE_COLORS = {"Apple M1": BLUE, "Intel Arc 140T": AQUA, "NVIDIA A100": PURPLE}
+MACHINE_COLORS = {"Intel i5 CPU": CHARCOAL, "Apple M1": BLUE, "Intel Arc 140T": AQUA, "Tesla T4": PINK,
+                  "NVIDIA A100": PURPLE}
 DPI = 200
+
+# Use Calibri when it is available (it ships with Microsoft Office), so charts match the slides.
+for _dir in (Path("/Applications/Microsoft PowerPoint.app/Contents/Resources/DFonts"),
+             Path("/Library/Fonts"), Path.home() / "Library" / "Fonts", Path("C:/Windows/Fonts")):
+    for _name in ("Calibri.ttf", "Calibrib.ttf", "calibri.ttf", "calibrib.ttf"):
+        if (_dir / _name).exists():
+            font_manager.fontManager.addfont(str(_dir / _name))
 
 plt.rcParams.update({
     "font.family": ["Calibri", "Carlito", "Arial", "DejaVu Sans"],
@@ -237,17 +247,20 @@ def chart_baseline_breakdown(cross, path):
 
 def chart_prediction(cross, path):
     """Predicted data-wait share (prep / (prep + compute)) vs measured, per machine."""
-    fig, ax = plt.subplots(figsize=(5.4, 4.4))
+    fig, ax = plt.subplots(figsize=(5.6, 4.6))
     style(ax, "Predicted from per-image costs (%)", "Measured data wait (%)", grid="both")
     ax.plot([0, 80], [0, 80], color=GRAY, lw=1.2, ls=(0, (4, 3)))
-    ax.text(62, 57, "prediction = measurement", color=INK_2, fontsize=9, rotation=40)
+    ax.text(30, 33.5, "prediction = measurement", color=INK_2, fontsize=9, rotation=39)
+    spots = {"Intel i5 CPU": (12, 4, "left"), "Apple M1": (2, 25, "left"), "Intel Arc 140T": (18, 15, "left"),
+             "Tesla T4": (78, 49, "right"), "NVIDIA A100": (66, 77, "right")}
     for _, r in cross.iterrows():
         c = MACHINE_COLORS.get(r.machine, INK)
         ax.scatter(r.predicted_wait, r.measured_wait, s=110, color=c, edgecolor="white", linewidth=2, zorder=3)
-        dx, ha = (2.5, "left") if r.predicted_wait < 50 else (-2.5, "right")
-        ax.text(r.predicted_wait + dx, r.measured_wait - (4 if r.machine == "Intel Arc 140T" else -1.5),
-                f"{r.machine}\n{r.data_ms:.2f} ms prep, {r.compute_ms:.2f} ms GPU", fontsize=9.5,
-                color=INK, ha=ha, va="center")
+        tx, ty, ha = spots.get(r.machine, (r.predicted_wait + 3, r.measured_wait, "left"))
+        ax.annotate(f"{r.machine}\n{r.data_ms:.2f} ms prep, {r.compute_ms:.2f} ms compute",
+                    xy=(r.predicted_wait, r.measured_wait), xytext=(tx, ty), ha=ha, va="center", fontsize=8.8,
+                    color=c if c != AQUA else "#00916f", fontweight="bold",
+                    arrowprops=dict(arrowstyle="-", color=GRAY, lw=0.8, shrinkA=2, shrinkB=6))
     ax.set_xlim(0, 80)
     ax.set_ylim(0, 80)
     fig.tight_layout()
@@ -428,7 +441,7 @@ def chart_a100_progression(steps, path):
 
 
 def chart_speedup_vs_ceiling(cross, path):
-    fig, ax = plt.subplots(figsize=(7.4, 4.4))
+    fig, ax = plt.subplots(figsize=(8.0, 4.4))
     style(ax, None, "Speedup over own 0-worker baseline (×)")
     x = np.arange(len(cross))
     ax.bar(x - 0.19, cross.ceiling, width=0.36, color="#d9d9d9", label="Amdahl ceiling 1/(1-f)", edgecolor="white")
@@ -436,14 +449,155 @@ def chart_speedup_vs_ceiling(cross, path):
            color=[MACHINE_COLORS.get(m, BLUE) for m in cross.machine], label="Measured, best worker count",
            edgecolor="white")
     for i, r in cross.iterrows():
-        ax.text(i - 0.19, r.ceiling + 0.05, f"{r.ceiling:.2f}×", ha="center", fontsize=10, color=INK_2)
+        ax.text(i - 0.19, r.ceiling + 0.05, f"{r.ceiling:.2f}×", ha="center", fontsize=9.5, color=INK_2)
         ax.text(i + 0.19, r.best_parallel_x + 0.05, f"{r.best_parallel_x:.2f}×\n({r.best_parallel_workers} w)",
-                ha="center", fontsize=10, color=INK, fontweight="bold")
+                ha="center", fontsize=9.5, color=INK, fontweight="bold")
     ax.axhline(1, color=INK_2, lw=1)
     ax.set_xticks(x)
-    ax.set_xticklabels(cross.machine)
+    ax.set_xticklabels([m.replace(" ", "\n", 1) for m in cross.machine])
     ax.set_ylim(0, cross[["ceiling", "best_parallel_x"]].max().max() * 1.25)
     ax.legend(frameon=False, loc="upper left", labelcolor=INK_2)
+    fig.tight_layout()
+    return save(fig, path)
+
+
+def chart_i5(f, threads, path):
+    """Abhineet's CPU-only laptop: workers barely matter; the compute side (threads) is the limit."""
+    w = f["i5_sweep"].sort_values("workers")
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.4))
+    style(ax, "DataLoader worker processes", "Throughput (images/sec)")
+    ceiling = f["i5_base_tp"] * f["i5_ceiling"]
+    ax.axhline(ceiling, color=GRAY, lw=1.5, ls=(0, (4, 3)))
+    ax.text(8, ceiling + 0.08, f"Amdahl ceiling {ceiling:.1f} img/s ({f['i5_ceiling']:.3f}×)", ha="right",
+            va="bottom", fontsize=9.5, color=INK_2)
+    ax.plot(w.workers, w.steady_throughput, color=CHARCOAL, lw=1.4, ls=(0, (2, 2)), marker="o", ms=6,
+            label="Excluding worker start-up")
+    ax.plot(w.workers, w.throughput, color=CHARCOAL, lw=2.2, marker="o", ms=9, mec="white", mew=2, zorder=3,
+            label="All-inclusive")
+    for _, r in w.iterrows():
+        ax.text(r.workers, r.throughput - 0.3, f"{r.throughput:.1f}", ha="center", va="top", fontsize=9.5, color=INK,
+                bbox=dict(fc="white", ec="none", pad=0.6))
+    ax.set_xticks(w.workers)
+    ax.set_ylim(10.5, 16.6)
+    ax.legend(frameon=False, loc="lower left", labelcolor=INK_2)
+    ax.set_title("Workers: within noise of the 1.045× ceiling", loc="left", color=INK, fontweight="bold")
+    style(ax2, "PyTorch compute threads", "Speedup over 1 thread (×)", grid="both")
+    p = np.linspace(1, 16, 100)
+    serial = float(threads.karp_flatt.dropna().iloc[-1])
+    ax2.plot(p, p, color=GRAY, lw=1.2, ls=(0, (4, 3)))
+    ax2.text(5.3, 5.6, "ideal (linear)", color=INK_2, fontsize=9, ha="right")
+    ax2.plot(p, 1 / (serial + (1 - serial) / p), color=ORANGE, lw=1.6, label=f"Amdahl, serial fraction {serial:.2f}")
+    ax2.plot(threads.threads, threads.speedup, color=CHARCOAL, lw=2.2, marker="o", ms=8, mec="white", mew=2,
+             label="Measured (synthetic data)", zorder=3)
+    for _, r in threads.iterrows():
+        if r.threads in (4, 12, 16):
+            ax2.text(r.threads, r.speedup + 0.25, f"{r.speedup:.2f}×", ha="center", fontsize=9.5, color=INK)
+    ax2.set_xlim(0, 17)
+    ax2.set_ylim(0, 7)
+    ax2.set_xticks([1, 2, 4, 6, 8, 12, 16])
+    ax2.legend(frameon=False, loc="upper right", labelcolor=INK_2)
+    ax2.set_title("Compute threads: Amdahl caps the CPU at ~2.6×", loc="left", color=INK, fontweight="bold")
+    fig.tight_layout(w_pad=3)
+    return save(fig, path)
+
+
+def chart_t4(f, t4, path):
+    """Abhineet's Colab T4 progression, and basic vs optimised pipeline at three settings."""
+    prog = f["t4_prog"]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.8), gridspec_kw={"width_ratios": [2.15, 1]})
+    style(ax, None, "Throughput (images/sec)")
+    x = np.arange(len(prog))
+    color = {"Data loader": ORANGE, "Copy to GPU": YELLOW, "GPU": BLUE}
+    ax.bar(x, prog.throughput, color=[color.get(l, GRAY) for l in prog.limit], width=0.64, edgecolor="white")
+    demand = f["t4_demand"]
+    ax.axhline(demand, color=INK_2, lw=1.4, ls=(0, (4, 3)))
+    ax.text(-0.4, demand + 22, f"GPU demand with AMP: {demand:.0f} img/s", fontsize=9.5, color=INK_2)
+    for i, (_, r) in enumerate(prog.iterrows()):
+        ax.text(i, r.throughput / 2, f"{r.throughput:.0f}\n{r.speedup:.2f}×", ha="center", va="center",
+                fontsize=9, color="white", fontweight="bold")
+        ax.text(i, r.throughput + 14, f"wait {r.data_wait_pct:.0f}%", ha="center", fontsize=9,
+                color=ORANGE if r.data_wait_pct > 10 else INK_2, bbox=dict(fc="white", ec="none", pad=0.5))
+    short = {"GA1_basic_w0": "Start: JPGs,\n0 workers", "GA2_folder_w2": "+ 2\nworkers",
+             "GA3_w2_persistent": "+ persistent\nworkers", "GA4_w2_pin": "+ pinned\nmemory",
+             "GA5_batch_transform": "+ resize &\nnormalise\non GPU", "GA6_shards": "+ packed\nshards",
+             "GA7_cache_w2": "+ decoded\ncache", "GA7_cache_w0": "cache,\n0 workers"}
+    ax.set_xticks(x)
+    ax.set_xticklabels([short.get(r.run, r.change) for _, r in prog.iterrows()], fontsize=9)
+    ax.set_ylim(0, demand * 1.18)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (ORANGE, YELLOW, BLUE)]
+    ax.legend(handles, ["Limited by data loading (CPU)", "Limited by copy to GPU", "Limited by the GPU"],
+              frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(0, 1.0), labelcolor=INK_2, fontsize=9.5)
+    style(ax2, None, "Throughput (images/sec)")
+    pairs = [("fp32\nbatch 32", f["t4_fp32_basic"], f["t4_fp32_best"]),
+             ("AMP\nbatch 32", f["t4_base_tp"], float(t4.set_index("run").loc["GA7_cache_w0", "throughput"])),
+             ("AMP\nbatch 256", f["t4_b256_basic"], f["t4_b256_best"])]
+    xx = np.arange(len(pairs))
+    ax2.bar(xx - 0.19, [p[1] for p in pairs], width=0.36, color=ORANGE, label="Basic pipeline", edgecolor="white")
+    ax2.bar(xx + 0.19, [p[2] for p in pairs], width=0.36, color=BLUE, label="Optimised pipeline", edgecolor="white")
+    for i, (_, b, o) in enumerate(pairs):
+        ax2.text(i - 0.19, b + 15, f"{b:.0f}", ha="center", fontsize=9, color=INK)
+        ax2.text(i + 0.19, o + 15, f"{o:.0f}\n{o / b:.2f}×", ha="center", fontsize=9, color=INK, fontweight="bold")
+    ax2.set_xticks(xx)
+    ax2.set_xticklabels([p[0] for p in pairs], fontsize=9.5)
+    ax2.set_ylim(0, demand * 1.32)
+    ax2.legend(frameon=False, loc="upper left", labelcolor=INK_2, fontsize=9.5)
+    ax2.set_title("A faster GPU makes the pipeline matter more", loc="left", color=INK, fontweight="bold", fontsize=11)
+    fig.tight_layout(w_pad=2.5)
+    return save(fig, path)
+
+
+def chart_roofline(roof, peaks, path):
+    """Lecture roofline: every machine's roof and its baseline/best training runs (ResNet-18, 224 px)."""
+    from matplotlib.ticker import FuncFormatter
+    fig, ax = plt.subplots(figsize=(12.2, 5.6))
+    style(ax, "Arithmetic intensity (FLOP per byte of DRAM traffic, modelled)",
+          "Achieved TFLOP/s  (training FLOPs × images/s)", grid="both")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    xs = np.logspace(np.log10(8), np.log10(400), 200)
+    order = ["NVIDIA A100", "Tesla T4", "Intel Arc 140T", "Apple M1", "Intel i5 CPU"]
+    pk = peaks.set_index("machine")
+    handles = []
+    for m in order:
+        c = MACHINE_COLORS[m]
+        r = pk.loc[m]
+        bw = r.bandwidth_gbs / 1000
+        ax.plot(xs, np.minimum(r.roof_tflops, bw * xs), color=c, lw=2.2, solid_capstyle="round")
+        tag = f"{r.roof_tflops:g}"
+        if not np.isnan(r.low_precision_tflops):
+            ax.plot(xs, np.minimum(r.low_precision_tflops, bw * xs), color=c, lw=1.4, ls=(0, (5, 3)))
+            ax.text(400, r.low_precision_tflops * 1.08, f"{r.low_precision_label.split(' (')[0]}  {r.low_precision_tflops:g}",
+                    ha="right", va="bottom", fontsize=8.8, color=c)
+            tag = f"{r.roof_tflops:g} / {r.low_precision_tflops:g}"
+        ax.text(400, r.roof_tflops * 1.08, f"{r.roof_label.split(' (')[0]}  {r.roof_tflops:g}", ha="right",
+                va="bottom", fontsize=8.8, color=c)
+        handles.append(plt.Line2D([], [], color=c, lw=2.2, marker="o", ms=7,
+                                  label=f"{m}: {r.bandwidth_gbs:,.4g} GB/s, {tag} TFLOP/s"))
+    jitter = {"Apple M1": 0.94, "Intel Arc 140T": 1.06}
+    for m in order:
+        part = roof[roof.machine == m].set_index("which")
+        c = MACHINE_COLORS[m]
+        b, k = part.loc["baseline"], part.loc["best"]
+        bx, kx = b.intensity * jitter.get(m, 1), k.intensity * jitter.get(m, 1)
+        ax.scatter(bx, b.end_to_end_tflops, s=120, facecolor="white", edgecolor=c, linewidth=2, zorder=4)
+        ax.scatter(kx, k.end_to_end_tflops, s=55, color=c, edgecolor="white", linewidth=1, zorder=5)
+        if k.end_to_end_tflops / b.end_to_end_tflops > 1.12:
+            ax.add_patch(FancyArrowPatch((bx, b.end_to_end_tflops * 1.1), (kx, k.end_to_end_tflops / 1.1),
+                                         arrowstyle="-|>", mutation_scale=11, color=c, lw=1.3))
+        left = m in ("Apple M1",)
+        ax.text(kx * (0.9 if left else 1.12), k.end_to_end_tflops,
+                f"{b.e2e_pct_of_roof:.0f}% → {k.e2e_pct_of_roof:.0f}% of roof", ha="right" if left else "left", va="center", fontsize=9,
+                color=c, fontweight="bold")
+    ax.set_xlim(8, 400)
+    ax.set_ylim(0.08, 900)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    handles += [plt.Line2D([], [], ls="", marker="o", ms=7, mfc="white", mec=INK_2, mew=2,
+                           label="Baseline pipeline (0 workers), end to end"),
+                plt.Line2D([], [], ls="", marker="o", ms=7, color=INK_2, label="Best pipeline, end to end"),
+                plt.Line2D([], [], color=INK_2, lw=1.4, ls=(0, (5, 3)), label="16-bit tensor-core roof")]
+    ax.legend(handles=handles, frameon=False, loc="upper left", fontsize=8.8, labelcolor=INK_2, ncol=2,
+              columnspacing=1.6)
     fig.tight_layout()
     return save(fig, path)
 
@@ -486,6 +640,9 @@ def build_all(team, out: Path) -> dict:
         "a100": chart_a100_progression(team.a100_steps, out / "c7_a100_progression.png"),
         "ceiling": chart_speedup_vs_ceiling(f["cross"], out / "c8_speedup_vs_ceiling.png"),
         "m1_resources": chart_m1_resources(team.m1, out / "c9_m1_resources.png"),
+        "i5": chart_i5(f, team.i5_threads, out / "c11_i5_cpu.png"),
+        "t4": chart_t4(f, team.t4, out / "c12_t4_progression.png"),
+        "roofline": chart_roofline(f["roofline"], team.peaks, out / "c13_roofline.png"),
     }
     if team.stages is not None:
         figs["stages"] = chart_stage_costs(team.stages, out / "c10_preprocessing_stages.png")

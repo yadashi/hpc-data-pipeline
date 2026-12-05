@@ -1,0 +1,6 @@
+machine,roof_tflops,roof_label,low_precision_tflops,low_precision_label,bandwidth_gbs,bandwidth_label,source
+Intel i5 CPU,0.70,"FP32, AVX2 FMA (estimate)",,,17.8,"DDR4/LPDDR4x, measured",Abhineet's workbook: compute estimated from AVX2 FMA width; bandwidth measured with a copy test
+Apple M1,2.60,FP32 (8-core GPU),,,68.25,LPDDR4X-4266 128-bit,Apple datasheet values
+Intel Arc 140T,4.60,"FP32 (8 Xe-cores, 2.25 GHz, estimate)",,,89.6,"DDR5-5600 dual channel (assumed)",Estimated from Xe-core count and clock; memory type to confirm with Ashish
+Tesla T4,8.10,FP32,65.0,FP16 tensor cores (AMP),320,GDDR6,NVIDIA T4 datasheet
+NVIDIA A100,156.0,"TF32 tensor cores (PyTorch default for convolutions)",312.0,BF16 tensor cores,2039,HBM2e (80 GB model; 1555 GB/s on 40 GB),NVIDIA A100 datasheet

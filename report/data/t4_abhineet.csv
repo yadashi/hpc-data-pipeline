@@ -1,0 +1,18 @@
+group,step,run,change,precision,batch,workers,throughput,data_wait_pct,transfer_pct,compute_pct,gpu_util_pct,limit
+reference,0,G_demand_amp,"GPU demand (cache + GPU transform)",amp,32,2,935.7,1.2,2.9,95.3,58.9,GPU
+progression,1,GA1_basic_w0,"Start: JPG files, 0 workers",amp,32,0,260.2,62.3,5.3,32.4,28.6,Data loader
+progression,2,GA2_folder_w2,"+ 2 workers",amp,32,2,355.3,22.8,24.6,51.1,29.5,Copy to GPU
+progression,3,GA3_w2_persistent,"+ persistent workers",amp,32,2,402.3,17.2,26.8,55.1,31.6,Copy to GPU
+progression,4,GA4_w2_pin,"+ pinned memory",amp,32,2,417.2,34.2,4.1,60.5,31.9,Data loader
+progression,5,GA5_batch_transform,"+ resize & normalise on GPU",amp,32,2,877.4,1.9,2.8,94.9,60.0,GPU
+progression,6,GA6_shards,"+ packed shards",amp,32,2,882.2,2.1,2.8,94.6,62.3,GPU
+progression,7,GA7_cache_w2,"+ decoded cache",amp,32,2,904.5,1.4,2.9,95.3,62.9,GPU
+progression,8,GA7_cache_w0,"cache, 0 workers",amp,32,0,901.4,2.3,2.5,95.2,64.1,GPU
+pair,F1,GF1_basic_w0,"fp32 basic",fp32,32,0,186.0,48.7,4.4,46.9,43.6,Data loader
+pair,F7,GF7_cache_w0,"fp32 optimised",fp32,32,0,358.0,1.2,0.9,97.9,82.5,GPU
+prefetch,P2,GP_pf2,"fp32, prefetch 2",fp32,32,2,306.7,11.2,2.8,85.3,70.6,Data loader
+prefetch,P8,GP_pf8,"fp32, prefetch 8",fp32,32,2,322.1,6.4,2.9,90.4,70.1,Data loader
+pair,B256b,GB256_basic,"AMP batch 256 basic",amp,256,,298.2,66.8,,28.0,25.2,Data loader
+pair,B256c,GB256_cache,"AMP batch 256 optimised",amp,256,,1012.8,1.7,,96.2,62.5,GPU
+pair,B128b,GB128_basic,"AMP batch 128 basic",amp,128,,289.9,66.7,,28.2,26.5,Data loader
+pair,B128c,GB128_cache,"AMP batch 128 optimised",amp,128,,959.2,2.1,,95.8,68.1,GPU

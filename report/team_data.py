@@ -6,7 +6,12 @@ Sources (edit or add rows when new runs arrive, then rebuild):
     report/data/intel_xpu_ashish.csv         Ashish, Intel Core Ultra 7 + Arc 140T (XPU)
     report/data/a100_rajesh_sweep.csv        Rajesh, NVIDIA A100 (CUDA), worker/prefetch/persistent runs
     report/data/a100_progression.csv         Rajesh, step-by-step bottleneck progression
+    report/data/cpu_i5_abhineet.csv          Abhineet, Intel i5-1240P laptop, CPU only (workers, persistent)
+    report/data/cpu_i5_threads.csv           Abhineet, PyTorch thread sweep on the i5 (synthetic data)
+    report/data/t4_abhineet.csv              Abhineet, Colab Tesla T4 progression (AMP and fp32)
     report/data/machines.csv                 hardware of each machine
+    report/data/roofline_peaks.csv           peak FLOP/s and memory bandwidth per machine (datasheets/estimates)
+    report/data/resnet18_workload.csv        FLOPs and modelled DRAM bytes per image (report/workload_model.py)
 """
 
 from __future__ import annotations
@@ -56,6 +61,11 @@ class Team:
     intel: pd.DataFrame
     a100: pd.DataFrame
     a100_steps: pd.DataFrame
+    i5: pd.DataFrame
+    i5_threads: pd.DataFrame
+    t4: pd.DataFrame
+    peaks: pd.DataFrame
+    workload: pd.DataFrame
     stages: pd.DataFrame | None      # preprocessing profile, None until it has been run
     facts: dict = field(default_factory=dict)
 
@@ -91,7 +101,9 @@ def load(benchmark_csv: Path = ROOT / "results" / "benchmark_final.csv") -> Team
     steps = pd.read_csv(DATA / "a100_progression.csv")
     stage_csv = ROOT / "results" / "preprocessing_profile" / "stage_costs.csv"
     stages = pd.read_csv(stage_csv) if stage_csv.exists() else None
-    team = Team(machines, m1, raw, intel, a100, steps, stages)
+    team = Team(machines, m1, raw, intel, a100, steps, pd.read_csv(DATA / "cpu_i5_abhineet.csv"),
+                pd.read_csv(DATA / "cpu_i5_threads.csv"), pd.read_csv(DATA / "t4_abhineet.csv"),
+                pd.read_csv(DATA / "roofline_peaks.csv"), pd.read_csv(DATA / "resnet18_workload.csv"), stages)
     team.facts = compute_facts(team)
     return team
 
@@ -170,15 +182,56 @@ def compute_facts(t: Team) -> dict:
     ipon, ipoff = pick(t.intel, "persistent_on"), pick(t.intel, "persistent_off")
     f["intel_pers_gain"] = pct(ipon.throughput, ipoff.throughput)
 
+    # Intel i5-1240P laptop, CPU only (Abhineet)
+    c0 = pick(t.i5, "workers", 0)
+    cw = t.i5[t.i5.experiment == "workers"].copy()
+    cw["speedup"] = cw.throughput / c0.throughput
+    cbest = cw.loc[cw.throughput.idxmax()]
+    f.update(i5_base_tp=c0.throughput, i5_base_wait=c0.data_wait_pct, i5_data_ms=c0.data_ms_per_img,
+             i5_compute_ms=c0.compute_ms_per_img, i5_ceiling=1 / (1 - c0.data_wait_pct / 100),
+             i5_best=cbest, i5_sweep=cw, i5_threads_best=t.i5_threads.speedup.max())
+    for w in (1, 2):
+        on = t.i5[(t.i5.experiment == "persistent_on") & (t.i5.workers == w)].iloc[0]
+        off = t.i5[(t.i5.experiment == "persistent_off") & (t.i5.workers == w)].iloc[0]
+        f[f"i5_pers_gain_w{w}"] = pct(on.throughput, off.throughput)
+        f[f"i5_pers_startup_cut_w{w}"] = (1 - on.startup_sec / off.startup_sec) * 100
+
+    # Tesla T4 on Colab (Abhineet). Per-image costs follow from the time shares and throughput.
+    t4 = t.t4
+    prog = t4[t4.group == "progression"].copy()
+    g0 = prog.iloc[0]
+    prog["speedup"] = prog.throughput / g0.throughput
+    by_run = t4.set_index("run")
+    f.update(t4_base_tp=g0.throughput, t4_base_wait=g0.data_wait_pct,
+             t4_data_ms=g0.data_wait_pct / 100 / g0.throughput * 1000,
+             t4_compute_ms=g0.compute_pct / 100 / g0.throughput * 1000,
+             t4_ceiling=1 / (1 - g0.data_wait_pct / 100), t4_prog=prog,
+             t4_demand=by_run.loc["G_demand_amp", "throughput"],
+             t4_w2=by_run.loc["GA2_folder_w2"], t4_w2_x=by_run.loc["GA2_folder_w2", "throughput"] / g0.throughput,
+             t4_gpu_transform_x=by_run.loc["GA5_batch_transform", "throughput"] / by_run.loc["GA4_w2_pin", "throughput"],
+             t4_cache_x=by_run.loc["GA7_cache_w0", "throughput"] / g0.throughput,
+             t4_cache_vs_transform=pct(by_run.loc["GA7_cache_w2", "throughput"], by_run.loc["GA5_batch_transform", "throughput"]),
+             t4_pers_gain=pct(by_run.loc["GA3_w2_persistent", "throughput"], by_run.loc["GA2_folder_w2", "throughput"]),
+             t4_pin_gain=pct(by_run.loc["GA4_w2_pin", "throughput"], by_run.loc["GA3_w2_persistent", "throughput"]),
+             t4_pf8_gain=pct(by_run.loc["GP_pf8", "throughput"], by_run.loc["GP_pf2", "throughput"]),
+             t4_fp32_basic=by_run.loc["GF1_basic_w0", "throughput"], t4_fp32_best=by_run.loc["GF7_cache_w0", "throughput"],
+             t4_b256_basic=by_run.loc["GB256_basic", "throughput"], t4_b256_best=by_run.loc["GB256_cache", "throughput"])
+    f["t4_fp32_x"] = f["t4_fp32_best"] / f["t4_fp32_basic"]
+    f["t4_b256_x"] = f["t4_b256_best"] / f["t4_b256_basic"]
+
     # Cross-machine model: exposed data wait ~ prep / (prep + compute) when 0 workers run them in series.
     rows = []
     for name, data_ms, compute_ms, measured, tp, best_x, best_w, ceiling in (
+        ("Intel i5 CPU", f["i5_data_ms"], f["i5_compute_ms"], f["i5_base_wait"], f["i5_base_tp"],
+         cbest.speedup, int(cbest.workers), f["i5_ceiling"]),
         ("Apple M1", f["m1_base_data_ms"], f["m1_base_compute_ms"], f["m1_base_wait"], f["m1_base_tp"],
          best_parallel_speedup(f), best_parallel_workers(f), f["m1_ceiling"]),
         ("Intel Arc 140T", f["intel_data_ms"], f["intel_compute_ms"], f["intel_base_wait"], f["intel_base_tp"],
          ibest.speedup, int(ibest.workers), f["intel_ceiling"]),
         ("NVIDIA A100", f["a100_data_ms"], f["a100_compute_ms"], f["a100_base_wait"], f["a100_base_tp"],
          abest.speedup, int(abest.workers), f["a100_ceiling"]),
+        ("Tesla T4", f["t4_data_ms"], f["t4_compute_ms"], f["t4_base_wait"], f["t4_base_tp"],
+         f["t4_w2_x"], 2, f["t4_ceiling"]),
     ):
         demand = 1000 / compute_ms
         supply = 1000 / data_ms
@@ -189,7 +242,10 @@ def compute_facts(t: Team) -> dict:
             "gpu_demand": demand, "worker_supply": supply,
             "workers_needed": max(1, math.ceil(demand / supply)),
         })
-    f["cross"] = pd.DataFrame(rows)
+    order = ["Intel i5 CPU", "Apple M1", "Intel Arc 140T", "Tesla T4", "NVIDIA A100"]
+    f["cross"] = pd.DataFrame(rows).set_index("machine").loc[order].reset_index()
+    f["cross_max_gap"] = (f["cross"].predicted_wait - f["cross"].measured_wait).abs().max()
+    f["roofline"] = roofline_points(t, f)
 
     if t.stages is not None:
         st = t.stages
@@ -214,3 +270,54 @@ def best_parallel_workers(f):
         if r is not None and (best is None or r.speedup_vs_baseline > best[1]):
             best = (w, r.speedup_vs_baseline)
     return best[0] if best else 0
+
+
+def roofline_points(t: Team, f: dict) -> pd.DataFrame:
+    """Baseline and best configuration of every machine as roofline points.
+
+    Achieved FLOP/s = training FLOPs per image x images per second. 'end_to_end' uses the full
+    throughput (includes data waiting); 'compute' uses only the time spent computing.
+    """
+    wl = t.workload[t.workload.image_px == 224]
+
+    def intensity(precision, batch):
+        r = wl[(wl.precision == precision) & (wl.batch == batch)]
+        return float(r.intensity_flop_per_byte.iloc[0])
+
+    gflop = float(wl.train_gflop_per_image.iloc[0])
+    peaks = t.peaks.set_index("machine")
+    steps = t.a100_steps
+    m1_best = f["m1_best"]
+    pts = [
+        # machine, which, label, precision, batch, img/s end to end, compute ms per image
+        ("Intel i5 CPU", "baseline", "0 workers", "fp32", 32, f["i5_base_tp"], f["i5_compute_ms"]),
+        ("Intel i5 CPU", "best", f"{int(f['i5_best'].workers)} workers", "fp32", 32, f["i5_best"].throughput,
+         f["i5_best"].compute_ms_per_img),
+        ("Apple M1", "baseline", "0 workers", "fp32", 32, f["m1_base_tp"], f["m1_base_compute_ms"]),
+        ("Apple M1", "best", m1_best.config, "fp32", 32, m1_best.throughput_images_sec,
+         m1_best.compute_cost_per_image_ms),
+        ("Intel Arc 140T", "baseline", "0 workers", "fp32", 32, f["intel_base_tp"], f["intel_compute_ms"]),
+        ("Intel Arc 140T", "best", f"{int(f['intel_best'].workers)} workers", "fp32", 32, f["intel_best"].throughput,
+         f["intel_best"].compute_ms_per_img),
+        ("Tesla T4", "baseline", "AMP, 0 workers", "16-bit", 32, f["t4_base_tp"], f["t4_compute_ms"]),
+        ("Tesla T4", "best", "AMP, batch 256, cache + GPU transform", "16-bit", 256, f["t4_b256_best"],
+         0.962 / f["t4_b256_best"] * 1000),
+        ("NVIDIA A100", "baseline", "TF32, 0 workers", "fp32", 32, f["a100_base_tp"], f["a100_compute_ms"]),
+        ("NVIDIA A100", "best", "bf16, batch 128, 10 workers", "16-bit", 128, f["a100_final"],
+         float(steps.loc[steps.throughput.idxmax(), "compute_ms_per_img"])),
+    ]
+    rows = []
+    for machine, which, label, precision, batch, tp, compute_ms in pts:
+        pk = peaks.loc[machine]
+        roof_tflops = pk.low_precision_tflops if precision == "16-bit" and pd.notna(pk.low_precision_tflops) \
+            else pk.roof_tflops
+        ai = intensity(precision, batch)
+        attainable = min(roof_tflops, pk.bandwidth_gbs * ai / 1000)
+        e2e = tp * gflop / 1000
+        comp = gflop / compute_ms
+        rows.append({"machine": machine, "which": which, "label": label, "precision": precision, "batch": batch,
+                     "intensity": ai, "end_to_end_tflops": e2e, "compute_tflops": comp,
+                     "attainable_tflops": attainable, "roof_tflops": roof_tflops,
+                     "bandwidth_gbs": pk.bandwidth_gbs, "memory_bound": pk.bandwidth_gbs * ai / 1000 < roof_tflops,
+                     "e2e_pct_of_roof": e2e / attainable * 100, "compute_pct_of_roof": comp / attainable * 100})
+    return pd.DataFrame(rows)

@@ -14,3 +14,6 @@ venv/
 checkpoints/
 *.pt
 *.pth
+
+# Decoded-image cache (rebuilt automatically by --cache)
+data/cache/
