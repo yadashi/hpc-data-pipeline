@@ -1,0 +1,18 @@
+{
+  "participant": "Shiv",
+  "machine": "Apple M1 8 GB (MPS)",
+  "peak_tflops": 2.6,
+  "captured_at": "2026-12-05T14:33:42+05:30",
+  "device": "mps",
+  "accelerator": "Apple M1 GPU (MPS)",
+  "os": "macOS-15.7.4-arm64-arm-64bit",
+  "cpu": "arm",
+  "cpu_physical_cores": 8,
+  "cpu_logical_cores": 8,
+  "ram_gb": 8.0,
+  "python": "3.12.16",
+  "torch": "2.15.0",
+  "cuda": null,
+  "torch_cpu_threads": 4,
+  "colab": false
+}

@@ -1,0 +1,9 @@
+step,change,throughput,data_wait_pct,compute_ms_per_img,gpu_ceiling,limit
+0,"Start: batch 32, 0 workers",513.70,71.3,0.555,1800.5,CPU and GPU in series
+1,"+ 4 workers",1485.24,1.1,0.659,1517.8,GPU
+2,"+ batch 128",1763.15,21.7,0.441,2270.0,Data loader
+3,"+ 6 workers",2051.88,3.1,0.467,2140.0,GPU
+4,"+ bf16 & channels_last",2415.71,29.2,0.288,3478.3,Data loader
+5,"+ 8 workers",2679.61,14.1,0.313,3190.5,Data loader
+6,"+ 10 workers",2741.18,5.0,0.338,2955.1,Mostly GPU
+7,"+ 12 workers",2694.27,5.9,0.340,2937.1,CPU cores (no gain)

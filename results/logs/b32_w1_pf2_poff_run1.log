@@ -1,0 +1,106 @@
+
+===== EXPERIMENT CONFIGURATION =====
+Dataset: data/processed/cifar10/train
+Device: mps
+PyTorch: 2.15.0
+Python platform: macOS-15.7.4-arm64-arm-64bit
+Workers: 1
+Prefetch factor: 2
+Persistent workers: False
+Batch size: 32
+Epochs: 2
+Seed: 42
+
+Indexing dataset files...
+Initialising ResNet-18 model...
+
+Warming up model/device (excluded from measured run)...
+
+Starting experiment: 3,126 batches planned.
+Progress: epoch 1/2, batch 1/1,563 | images 32 | elapsed 2.5s | throughput 12.88 images/s | loss 2.2883
+Progress: epoch 1/2, batch 50/1,563 | images 1,600 | elapsed 20.2s | throughput 79.27 images/s | loss 2.2726
+Progress: epoch 1/2, batch 100/1,563 | images 3,200 | elapsed 38.3s | throughput 83.47 images/s | loss 2.1986
+Progress: epoch 1/2, batch 150/1,563 | images 4,800 | elapsed 56.4s | throughput 85.07 images/s | loss 2.1469
+Progress: epoch 1/2, batch 200/1,563 | images 6,400 | elapsed 74.7s | throughput 85.65 images/s | loss 2.2368
+Progress: epoch 1/2, batch 250/1,563 | images 8,000 | elapsed 93.1s | throughput 85.94 images/s | loss 2.2455
+Progress: epoch 1/2, batch 300/1,563 | images 9,600 | elapsed 111.9s | throughput 85.78 images/s | loss 2.2142
+Progress: epoch 1/2, batch 350/1,563 | images 11,200 | elapsed 130.1s | throughput 86.12 images/s | loss 2.0978
+Progress: epoch 1/2, batch 400/1,563 | images 12,800 | elapsed 148.2s | throughput 86.37 images/s | loss 1.9143
+Progress: epoch 1/2, batch 450/1,563 | images 14,400 | elapsed 166.3s | throughput 86.61 images/s | loss 2.0344
+Progress: epoch 1/2, batch 500/1,563 | images 16,000 | elapsed 184.4s | throughput 86.79 images/s | loss 2.0765
+Progress: epoch 1/2, batch 550/1,563 | images 17,600 | elapsed 202.4s | throughput 86.96 images/s | loss 1.9443
+Progress: epoch 1/2, batch 600/1,563 | images 19,200 | elapsed 220.5s | throughput 87.08 images/s | loss 1.9460
+Progress: epoch 1/2, batch 650/1,563 | images 20,800 | elapsed 238.6s | throughput 87.16 images/s | loss 1.9078
+Progress: epoch 1/2, batch 700/1,563 | images 22,400 | elapsed 256.8s | throughput 87.24 images/s | loss 1.9511
+Progress: epoch 1/2, batch 750/1,563 | images 24,000 | elapsed 275.2s | throughput 87.20 images/s | loss 1.7655
+Progress: epoch 1/2, batch 800/1,563 | images 25,600 | elapsed 293.4s | throughput 87.24 images/s | loss 1.7604
+Progress: epoch 1/2, batch 850/1,563 | images 27,200 | elapsed 311.5s | throughput 87.33 images/s | loss 1.9703
+Progress: epoch 1/2, batch 900/1,563 | images 28,800 | elapsed 329.6s | throughput 87.39 images/s | loss 1.8486
+Progress: epoch 1/2, batch 950/1,563 | images 30,400 | elapsed 347.6s | throughput 87.46 images/s | loss 2.0451
+Progress: epoch 1/2, batch 1,000/1,563 | images 32,000 | elapsed 365.9s | throughput 87.45 images/s | loss 1.9647
+Progress: epoch 1/2, batch 1,050/1,563 | images 33,600 | elapsed 384.0s | throughput 87.51 images/s | loss 1.9737
+Progress: epoch 1/2, batch 1,100/1,563 | images 35,200 | elapsed 402.0s | throughput 87.56 images/s | loss 1.6139
+Progress: epoch 1/2, batch 1,150/1,563 | images 36,800 | elapsed 420.0s | throughput 87.61 images/s | loss 1.9997
+Progress: epoch 1/2, batch 1,200/1,563 | images 38,400 | elapsed 438.0s | throughput 87.66 images/s | loss 1.9148
+Progress: epoch 1/2, batch 1,250/1,563 | images 40,000 | elapsed 456.1s | throughput 87.71 images/s | loss 1.6755
+Progress: epoch 1/2, batch 1,300/1,563 | images 41,600 | elapsed 474.1s | throughput 87.75 images/s | loss 1.6642
+Progress: epoch 1/2, batch 1,350/1,563 | images 43,200 | elapsed 492.1s | throughput 87.79 images/s | loss 1.7145
+Progress: epoch 1/2, batch 1,400/1,563 | images 44,800 | elapsed 510.1s | throughput 87.83 images/s | loss 1.9116
+Progress: epoch 1/2, batch 1,450/1,563 | images 46,400 | elapsed 528.1s | throughput 87.86 images/s | loss 1.8013
+Progress: epoch 1/2, batch 1,500/1,563 | images 48,000 | elapsed 546.1s | throughput 87.90 images/s | loss 1.6888
+Progress: epoch 1/2, batch 1,550/1,563 | images 49,600 | elapsed 565.1s | throughput 87.77 images/s | loss 1.6681
+Epoch 1 complete: 1,563 batches, 574.96s cumulative.
+Progress: epoch 2/2, batch 37/1,563 | images 51,184 | elapsed 590.7s | throughput 86.65 images/s | loss 1.7379
+Progress: epoch 2/2, batch 87/1,563 | images 52,784 | elapsed 608.8s | throughput 86.71 images/s | loss 1.7450
+Progress: epoch 2/2, batch 137/1,563 | images 54,384 | elapsed 626.8s | throughput 86.76 images/s | loss 2.0829
+Progress: epoch 2/2, batch 187/1,563 | images 55,984 | elapsed 644.9s | throughput 86.81 images/s | loss 1.7954
+Progress: epoch 2/2, batch 237/1,563 | images 57,584 | elapsed 663.1s | throughput 86.85 images/s | loss 1.8259
+Progress: epoch 2/2, batch 287/1,563 | images 59,184 | elapsed 681.1s | throughput 86.89 images/s | loss 1.9967
+Progress: epoch 2/2, batch 337/1,563 | images 60,784 | elapsed 699.2s | throughput 86.93 images/s | loss 1.7636
+Progress: epoch 2/2, batch 387/1,563 | images 62,384 | elapsed 717.4s | throughput 86.96 images/s | loss 1.6001
+Progress: epoch 2/2, batch 437/1,563 | images 63,984 | elapsed 735.4s | throughput 87.00 images/s | loss 1.6980
+Progress: epoch 2/2, batch 487/1,563 | images 65,584 | elapsed 753.5s | throughput 87.03 images/s | loss 1.5813
+Progress: epoch 2/2, batch 537/1,563 | images 67,184 | elapsed 772.4s | throughput 86.98 images/s | loss 1.5242
+Progress: epoch 2/2, batch 587/1,563 | images 68,784 | elapsed 790.4s | throughput 87.02 images/s | loss 1.5986
+Progress: epoch 2/2, batch 637/1,563 | images 70,384 | elapsed 808.5s | throughput 87.05 images/s | loss 1.6556
+Progress: epoch 2/2, batch 687/1,563 | images 71,984 | elapsed 826.6s | throughput 87.08 images/s | loss 1.4748
+Progress: epoch 2/2, batch 737/1,563 | images 73,584 | elapsed 844.7s | throughput 87.11 images/s | loss 1.4591
+Progress: epoch 2/2, batch 787/1,563 | images 75,184 | elapsed 862.8s | throughput 87.14 images/s | loss 2.0486
+Progress: epoch 2/2, batch 837/1,563 | images 76,784 | elapsed 880.8s | throughput 87.17 images/s | loss 1.5227
+Progress: epoch 2/2, batch 887/1,563 | images 78,384 | elapsed 899.2s | throughput 87.17 images/s | loss 1.4999
+Progress: epoch 2/2, batch 937/1,563 | images 79,984 | elapsed 917.8s | throughput 87.15 images/s | loss 1.8523
+Progress: epoch 2/2, batch 987/1,563 | images 81,584 | elapsed 936.1s | throughput 87.15 images/s | loss 1.4624
+Progress: epoch 2/2, batch 1,037/1,563 | images 83,184 | elapsed 954.3s | throughput 87.17 images/s | loss 1.9100
+Progress: epoch 2/2, batch 1,087/1,563 | images 84,784 | elapsed 972.4s | throughput 87.19 images/s | loss 1.6276
+Progress: epoch 2/2, batch 1,137/1,563 | images 86,384 | elapsed 990.5s | throughput 87.22 images/s | loss 1.4930
+Progress: epoch 2/2, batch 1,187/1,563 | images 87,984 | elapsed 1008.5s | throughput 87.24 images/s | loss 1.5905
+Progress: epoch 2/2, batch 1,237/1,563 | images 89,584 | elapsed 1026.6s | throughput 87.26 images/s | loss 1.7584
+Progress: epoch 2/2, batch 1,287/1,563 | images 91,184 | elapsed 1044.8s | throughput 87.27 images/s | loss 1.5486
+Progress: epoch 2/2, batch 1,337/1,563 | images 92,784 | elapsed 1062.9s | throughput 87.30 images/s | loss 1.6696
+Progress: epoch 2/2, batch 1,387/1,563 | images 94,384 | elapsed 1081.0s | throughput 87.32 images/s | loss 1.6341
+Progress: epoch 2/2, batch 1,437/1,563 | images 95,984 | elapsed 1099.0s | throughput 87.34 images/s | loss 1.6793
+Progress: epoch 2/2, batch 1,487/1,563 | images 97,584 | elapsed 1117.2s | throughput 87.35 images/s | loss 1.5038
+Progress: epoch 2/2, batch 1,537/1,563 | images 99,184 | elapsed 1135.3s | throughput 87.36 images/s | loss 1.6528
+Progress: epoch 2/2, batch 1,563/1,563 | images 100,000 | elapsed 1144.5s | throughput 87.37 images/s | loss 1.4160
+Epoch 2 complete: 1,563 batches, 1149.54s cumulative.
+
+===== STANDARDISED EXPERIMENT RESULTS =====
+Images processed: 100000
+Batch size / epochs / steps: 32 / 2 / 3126
+Full epoch(s): True
+Total measured time: 1149.54 sec
+Mean epoch time: 574.77 sec
+Throughput: 86.99 images/sec
+Iterator startup: 4.0020 sec (0.3481%)
+Data waiting: 3.74 sec (0.33%)
+Model computation: 1130.73 sec (98.36%)
+Other overhead: 11.06 sec (0.96%)
+Data cost/image: 0.0374 ms
+Compute cost/image: 11.3073 ms
+Iteration time, all-inclusive: 0.367735 sec
+Iteration time, excluding startup: 0.366455 sec
+Average training loss (batch mean): 1.814849
+Speedup vs workers=0: 1.1450925217528978
+Python resource samples: 1145
+CSV appended: results/benchmark_final.csv
+Run wall time (including between-epoch overhead): 1149.56 sec

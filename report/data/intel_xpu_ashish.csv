@@ -1,0 +1,10 @@
+experiment,workers,batch,prefetch,persistent,runs,epochs,throughput,data_wait_pct,data_ms_per_img,compute_ms_per_img,startup_sec,total_time_sec
+workers,0,32,,False,3,1,71.43,11.57,1.62,12.38,0,699.99
+workers,1,32,2,False,3,1,104.22,0.24,0.02,9.51,3.29,479.76
+workers,2,32,2,False,3,1,102.46,0.22,0.02,9.61,6.58,488.08
+workers,4,32,2,False,3,1,103.20,0.23,0.02,9.41,13.08,484.52
+workers,8,32,2,False,3,1,110.72,0.21,0.02,8.52,24.68,451.69
+batch,4,64,2,False,3,1,103.74,0.15,0.01,9.37,13.24,482.68
+batch,4,128,2,False,3,1,99.55,0.11,0.01,9.78,13.24,502.67
+persistent_off,4,32,1,False,1,1,103.03,0.18,0.02,9.42,12.30,485.31
+persistent_on,4,32,1,True,1,1,102.61,0.18,0.02,9.49,11.79,487.27

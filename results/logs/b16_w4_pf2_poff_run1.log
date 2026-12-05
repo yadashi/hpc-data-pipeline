@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/Users/ratnasingh/pythoncode/hpc-data-pipeline/hpc-data-pipeline/src/benchmark_experiment.py", line 40, in <module>
+    import numpy as np
+ModuleNotFoundError: No module named 'numpy'

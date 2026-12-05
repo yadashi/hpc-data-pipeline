@@ -45,6 +45,7 @@ from torch.utils.data import DataLoader
 from torchvision import models
 
 from real_dataset import RealImageDataset
+from cached_dataset import CACHE_MODES, CachedImageDataset
 
 
 DEFAULT_DATASET = "data/processed/cifar10/train"
@@ -101,6 +102,9 @@ FIELDNAMES = [
     "gpu_frequency_avg_mhz",
     "gpu_power_avg_mw",
     "gpu_samples_used",
+    # Added for the caching experiments; older rows leave these empty.
+    "cache_mode",
+    "cache_build_sec",
 ]
 
 MATCH_FIELDS = (
@@ -126,6 +130,10 @@ def parse_args():
                         help="Used only when workers > 0 (default: 2)")
     parser.add_argument("--persistent-workers", action="store_true",
                         help="Keep DataLoader worker processes alive between epochs")
+    parser.add_argument("--cache", choices=("none",) + CACHE_MODES, default="none",
+                        help="Decoded-image cache: none (read JPGs every epoch), memory, or mmap")
+    parser.add_argument("--cache-dir", default="data/cache",
+                        help="Where the decoded-image cache file is stored (default: data/cache)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-steps", type=int, default=0,
                         help="Smoke-test limit per epoch; 0 means a full epoch")
@@ -253,6 +261,9 @@ def append_rows(path, rows):
     if not is_new:
         with output.open("r", newline="") as handle:
             existing_header = next(csv.reader(handle), [])
+        if existing_header != FIELDNAMES and existing_header == FIELDNAMES[:len(existing_header)]:
+            upgrade_schema(output)
+            existing_header = FIELDNAMES
         if existing_header != FIELDNAMES:
             raise ValueError(
                 f"{output} already exists with a different CSV schema. "
@@ -264,6 +275,19 @@ def append_rows(path, rows):
         if is_new:
             writer.writeheader()
         writer.writerows(rows)
+
+
+def upgrade_schema(output):
+    """Rewrite a CSV written with an older, shorter FIELDNAMES so new columns exist."""
+    rows = read_rows(output)
+    temporary = output.with_suffix(output.suffix + ".tmp")
+    with temporary.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDNAMES, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    temporary.replace(output)
+    print(f"Upgraded {output} to the current CSV schema (added: "
+          f"{', '.join(f for f in FIELDNAMES if f not in rows[0]) if rows else 'n/a'}).")
 
 
 def read_rows(path):
@@ -432,7 +456,8 @@ def find_matching_baselines(output_path, current):
     baselines = []
     for row in read_rows(output_path):
         try:
-            is_baseline = int(row.get("workers", -1)) == 0
+            is_baseline = (int(row.get("workers", -1)) == 0
+                           and (row.get("cache_mode") or "none") == "none")
             is_full = str(row.get("full_epoch", "")).lower() == "true"
             match = all(str(row.get(key, "")) == str(current.get(key, ""))
                         for key in MATCH_FIELDS)
@@ -502,12 +527,24 @@ def run_experiment(args):
     print(f"Workers: {args.workers}")
     print(f"Prefetch factor: {args.prefetch_factor if args.workers else 'not applicable (workers=0)'}")
     print(f"Persistent workers: {args.persistent_workers if args.workers else False}")
+    print(f"Decoded-image cache: {args.cache}")
     print(f"Batch size: {args.batch_size}")
     print(f"Epochs: {args.epochs}")
     print(f"Seed: {args.seed}")
 
     print("\nIndexing dataset files...", flush=True)
-    dataset = RealImageDataset(str(data_path))
+    cache_build_sec = 0.0
+    if args.cache == "none":
+        dataset = RealImageDataset(str(data_path))
+    else:
+        # Building the cache is a one-time cost outside the measured epochs;
+        # it is recorded separately in cache_build_sec.
+        dataset = CachedImageDataset(str(data_path), cache_dir=args.cache_dir, mode=args.cache)
+        cache_build_sec = dataset.build_seconds
+        if dataset.built_now:
+            print(f"Built decoded-image cache in {cache_build_sec:.2f} sec: {dataset.cache_path}")
+        else:
+            print(f"Using existing decoded-image cache: {dataset.cache_path}")
     if len(dataset) == 0:
         raise RuntimeError("Dataset contains no readable JPG samples")
     if args.expected_images and len(dataset) != args.expected_images:
@@ -657,10 +694,11 @@ def run_experiment(args):
         "seed": args.seed,
         "device": str(device),
     }
-    speedup = 1.0 if args.workers == 0 and full_epoch else ""
-    reference_runs = 1 if args.workers == 0 and full_epoch else 0
-    reference_time = total_time if args.workers == 0 and full_epoch else ""
-    if args.workers > 0 and full_epoch:
+    is_reference = args.workers == 0 and args.cache == "none"
+    speedup = 1.0 if is_reference and full_epoch else ""
+    reference_runs = 1 if is_reference and full_epoch else 0
+    reference_time = total_time if is_reference and full_epoch else ""
+    if not is_reference and full_epoch:
         reference_times = find_matching_baselines(args.output, current_match)
         if reference_times:
             reference_time = statistics.mean(reference_times)
@@ -709,6 +747,8 @@ def run_experiment(args):
         "system_ram_used_avg_percent": round(resources["system_ram_used_avg_percent"], 2) if resources["system_ram_used_avg_percent"] != "" else "",
         "system_ram_available_min_mb": round(resources["system_ram_available_min_mb"], 2) if resources["system_ram_available_min_mb"] != "" else "",
         "resource_samples": resources["resource_samples"],
+        "cache_mode": args.cache,
+        "cache_build_sec": round(cache_build_sec, 4),
     })
 
     append_rows(args.output, [row])
@@ -730,10 +770,11 @@ def run_experiment(args):
     print(f"Average training loss (batch mean): {average_loss:.6f}")
     print(f"Speedup vs workers=0: {speedup if speedup != '' else 'not available (matching baseline missing)'}")
     print(f"Python resource samples: {resources['resource_samples']}")
+    print(f"Decoded-image cache: {args.cache} (build {cache_build_sec:.2f} sec, excluded from timing)")
     print(f"CSV appended: {args.output}")
     if args.max_steps > 0:
         print("NOTE: Partial-epoch smoke test. Do not use this row for final speedup comparisons.")
-    if args.workers > 0 and not reference_runs:
+    if not is_reference and not reference_runs:
         print("NOTE: Run/import a matching full-epoch workers=0 baseline first to calculate speedup.")
     print(f"Run wall time (including between-epoch overhead): {run_wall_time:.2f} sec")
 

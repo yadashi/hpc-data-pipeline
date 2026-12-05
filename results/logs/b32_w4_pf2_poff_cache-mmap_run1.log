@@ -1,0 +1,29 @@
+
+===== EXPERIMENT CONFIGURATION =====
+Dataset: data/processed/cifar10/train
+Device: mps
+PyTorch: 2.15.0
+Python platform: macOS-15.7.4-arm64-arm-64bit
+Workers: 4
+Prefetch factor: 2
+Persistent workers: False
+Decoded-image cache: mmap
+Batch size: 32
+Epochs: 2
+Seed: 42
+
+Indexing dataset files...
+Using existing decoded-image cache: data/cache/train_50000_99760b48a5ed_u8.npy
+Initialising ResNet-18 model...
+
+Warming up model/device (excluded from measured run)...
+
+Starting experiment: 3,126 batches planned.
+Progress: epoch 1/2, batch 1/1,563 | images 32 | elapsed 6.8s | throughput 4.72 images/s | loss 2.2883
+Progress: epoch 1/2, batch 50/1,563 | images 1,600 | elapsed 24.9s | throughput 64.28 images/s | loss 2.2726
+Progress: epoch 1/2, batch 100/1,563 | images 3,200 | elapsed 44.1s | throughput 72.60 images/s | loss 2.1986
+Progress: epoch 1/2, batch 150/1,563 | images 4,800 | elapsed 63.0s | throughput 76.16 images/s | loss 2.1469
+Progress: epoch 1/2, batch 200/1,563 | images 6,400 | elapsed 82.2s | throughput 77.85 images/s | loss 2.2368
+Progress: epoch 1/2, batch 250/1,563 | images 8,000 | elapsed 100.9s | throughput 79.29 images/s | loss 2.2455
+Progress: epoch 1/2, batch 300/1,563 | images 9,600 | elapsed 119.8s | throughput 80.15 images/s | loss 2.2142
+Progress: epoch 1/2, batch 350/1,563 | images 11,200 | elapsed 138.7s | throughput 80.75 images/s | loss 2.0978
